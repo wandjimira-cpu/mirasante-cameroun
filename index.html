@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SantéData Cameroun – INF232</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#f5f6f8;--surface:#fff;--surface2:#f0f2f5;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.18);--text:#1a1a1a;--text2:#555;--text3:#888;--gd:#085041;--gm:#0F6E56;--gl:#1D9E75;--gp:#E1F5EE;--gmu:#9FE1CB;--r:8px;--rm:10px;--rl:14px}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+    /* HEADER */
+    .hdr{background:var(--gm);color:var(--gp);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:62px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+    .hl{display:flex;align-items:center;gap:14px}
+    .logo{width:36px;height:36px;border-radius:9px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:18px}
+    .an{font-size:17px;font-weight:600}
+    .as{font-size:11px;color:var(--gmu);margin-top:1px}
+    .hr{display:flex;align-items:center;gap:10px}
+    .badge{background:rgba(255,255,255,.15);padding:5px 12px;border-radius:99px;font-size:11px}
+    .sync{font-size:11px;color:var(--gmu);display:flex;align-items:center;gap:5px}
+    .dot{width:7px;height:7px;border-radius:50%;background:#aaa}
+    .dot.on{background:#4ade80;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .lbtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;padding:5px 12px;border-radius:99px;font-size:11px;cursor:pointer}
+    .lbtn:hover{background:rgba(255,255,255,.28)}
+
+    /* MODAL */
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center}
+    .overlay.show{display:flex}
+    .mcard{background:#fff;border-radius:20px;padding:40px 36px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:su .2s ease}
+    @keyframes su{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+    .micon{font-size:40px;margin-bottom:14px}
+    .mtitle{font-size:18px;font-weight:700;color:var(--gd);margin-bottom:6px}
+    .msub{font-size:13px;color:var(--text3);margin-bottom:24px;line-height:1.5}
+    .minput{width:100%;padding:11px 16px;font-size:15px;border:1.5px solid var(--border2);border-radius:var(--rm);outline:none;text-align:center;letter-spacing:2px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+    .minput:focus{border-color:var(--gl);box-shadow:0 0 0 3px rgba(29,158,117,.15)}
+    .mbtn{margin-top:14px;width:100%;padding:12px;font-size:14px;font-weight:600;background:var(--gm);color:#fff;border:none;border-radius:var(--rm);cursor:pointer}
+    .mbtn:hover{background:var(--gd)}
+    .mcancel{margin-top:10px;width:100%;padding:10px;font-size:13px;background:none;border:1px solid var(--border2);border-radius:var(--rm);cursor:pointer;color:var(--text2)}
+    .merr{display:none;margin-top:12px;padding:9px 12px;background:#fdecea;color:#8b1a1a;border:1px solid #f5b7b1;border-radius:var(--r);font-size:13px}
+    .merr.show{display:block}
+
+    /* LAYOUT */
+    .ctn{max-width:1080px;margin:0 auto;padding:28px 24px}
+    .tabs{display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--border)}
+    .tb{padding:10px 20px;font-size:13px;font-weight:500;background:none;border:none;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;display:flex;align-items:center;gap:6px}
+    .tb.active{color:var(--gm);border-bottom-color:var(--gm)}
+    .tb:hover:not(.active){color:var(--text);background:var(--surface2);border-radius:var(--r) var(--r) 0 0}
+    .sec{display:none}.sec.active{display:block}
+
+    /* FORM */
+    .fc{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:24px 28px;margin-bottom:20px}
+    .ft{font-size:10.5px;font-weight:700;color:var(--gm);letter-spacing:.8px;text-transform:uppercase;margin:0 0 16px;padding-bottom:8px;border-bottom:1.5px solid var(--gp);display:flex;align-items:center;gap:8px}
+    .ft::before{content:'';display:inline-block;width:4px;height:14px;background:var(--gl);border-radius:2px}
+    .fg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .fgi{display:flex;flex-direction:column;gap:6px}
+    .fgi.full{grid-column:1/-1}
+    label{font-size:12px;color:var(--text2);font-weight:500}
+    .req{color:#c0392b}
+    input[type=text],input[type=number],input[type=date],select,textarea{padding:9px 12px;font-size:13px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);color:var(--text);width:100%;transition:border-color .15s,box-shadow .15s;font-family:inherit}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gl);box-shadow:0 0 0 3px rgba(29,158,117,.12)}
+    textarea{resize:vertical;min-height:72px}
+    .sbtn{margin-top:20px;width:100%;padding:12px;font-size:14px;font-weight:600;background:var(--gm);color:#fff;border:none;border-radius:var(--rm);cursor:pointer}
+    .sbtn:hover{background:var(--gd)}
+    .sbtn:disabled{background:#aaa;cursor:not-allowed}
+    .toast{display:none;margin-top:14px;padding:12px 16px;border-radius:var(--rm);font-size:13px;font-weight:500;align-items:center;gap:8px}
+    .toast.show{display:flex}
+    .tok{background:#eafaf4;color:#085041;border:1px solid #9FE1CB}
+    .terr{background:#fdecea;color:#8b1a1a;border:1px solid #f5b7b1}
+
+    /* METRICS */
+    .mg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+    .mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px}
+    .mc .mi{font-size:20px;margin-bottom:8px}
+    .mc .ml{font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:500}
+    .mc .mv{font-size:26px;font-weight:700;color:var(--text);line-height:1}
+    .mc .ms{font-size:11px;color:var(--gl);margin-top:4px;font-weight:500}
+
+    /* CHARTS */
+    .cr{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+    .cc{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:18px 20px}
+    .cc h3{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.4px}
+    .lr{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px}
+    .li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+    .ld{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+    /* TABLE */
+    .ttb{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+    .ebtn{padding:8px 16px;font-size:12px;font-weight:600;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px}
+    .ebtn:hover{background:var(--gp)}
+    .tcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden}
+    .tw{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{font-size:10.5px;font-weight:700;color:var(--text3);text-align:left;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);text-transform:uppercase;white-space:nowrap}
+    td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text)}
+    tbody tr:last-child td{border-bottom:none}
+    tbody tr:hover td{background:#f9fffe}
+    .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600}
+    .pg{background:#e6f9f2;color:#085041}
+    .pa{background:#fff5e0;color:#7a4f00}
+    .pr{background:#fdecea;color:#8b1a1a}
+    .es{text-align:center;padding:50px 20px;color:var(--text3);font-size:13px}
+    .es .ei{font-size:36px;margin-bottom:12px}
+
+    @media(max-width:700px){.mg{grid-template-columns:1fr 1fr}.cr{grid-template-columns:1fr}.fg{grid-template-columns:1fr}.fgi.full{grid-column:1}.ctn{padding:18px 14px}}
+  </style>
+</head>
+<body>
+
+<!-- MODAL MOT DE PASSE -->
+<div class="overlay" id="modal">
+  <div class="mcard">
+    <div class="micon">🔐</div>
+    <div class="mtitle">Accès administrateur</div>
+    <div class="msub">Cette section est réservée aux administrateurs.<br>Entrez le mot de passe pour continuer.</div>
+    <input type="password" class="minput" id="mpwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPwd()">
+    <button class="mbtn" onclick="checkPwd()">🔓 Déverrouiller</button>
+    <button class="mcancel" onclick="cancelPwd()">Annuler</button>
+    <div class="merr" id="merr">❌ Mot de passe incorrect.</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hl">
+    <div class="logo">🏥</div>
+    <div>
+      <div class="an">SantéData Cameroun</div>
+      <div class="as">Collecte & analyse descriptive – TP INF232 (Python/Flask)</div>
+    </div>
+  </div>
+  <div class="hr">
+    <div class="sync"><div class="dot" id="dot"></div><span id="slbl">Prêt</span></div>
+    <div class="badge">v3.0 · Python 🐍</div>
+    <button class="lbtn" id="lbtn" style="display:none" onclick="logoutAdmin()">🔒 Verrouiller</button>
+  </div>
+</header>
+
+<div class="ctn">
+  <div class="tabs">
+    <button class="tb active" id="tc" onclick="switchTab('collect',this)">📋 Collecte de données</button>
+    <button class="tb" id="ta" onclick="goProtected('analyse',this)">📊 Analyse <span style="font-size:11px">🔒</span></button>
+    <button class="tb" id="tt" onclick="goProtected('tableau',this)">🗃️ Tableau <span style="font-size:11px">🔒</span></button>
+  </div>
+
+  <!-- COLLECTE -->
+  <div id="sec-collect" class="sec active">
+    <div class="fc">
+      <div class="ft">Identité du patient</div>
+      <div class="fg">
+        <div class="fgi"><label>Nom complet <span class="req">*</span></label><input type="text" id="f-nom" placeholder="Ex : Biyong Jean-Paul"></div>
+        <div class="fgi"><label>Sexe <span class="req">*</span></label><select id="f-sexe"><option value="">-- Sélectionner --</option><option>Masculin</option><option>Féminin</option></select></div>
+        <div class="fgi"><label>Âge <span class="req">*</span></label><input type="number" id="f-age" min="0" max="120" placeholder="Ex : 34"></div>
+        <div class="fgi"><label>Région <span class="req">*</span></label><select id="f-region"><option value="">-- Sélectionner --</option><option>Centre</option><option>Littoral</option><option>Ouest</option><option>Nord</option><option>Adamaoua</option><option>Est</option><option>Sud</option><option>Nord-Ouest</option><option>Sud-Ouest</option><option>Extrême-Nord</option></select></div>
+        <div class="fgi full"><label>Quartier / Village</label><input type="text" id="f-quartier" placeholder="Ex : Bastos, Mokolo..."></div>
+      </div>
+    </div>
+    <div class="fc">
+      <div class="ft">Informations médicales</div>
+      <div class="fg">
+        <div class="fgi"><label>Date de visite</label><input type="date" id="f-date"></div>
+        <div class="fgi"><label>Type de structure</label><select id="f-structure"><option value="">-- Sélectionner --</option><option>CSI (Centre de Santé Intégré)</option><option>Hôpital de district</option><option>CHU / CHR</option><option>Clinique privée</option><option>Dispensaire</option><option>Pharmacie</option></select></div>
+        <div class="fgi"><label>Pathologie <span class="req">*</span></label><select id="f-patho"><option value="">-- Sélectionner --</option><option>Paludisme</option><option>Hypertension artérielle</option><option>Diabète</option><option>VIH/SIDA</option><option>Tuberculose</option><option>Typhoïde</option><option>COVID-19</option><option>Malnutrition</option><option>Diarrhée / Choléra</option><option>Autre</option></select></div>
+        <div class="fgi"><label>Statut <span class="req">*</span></label><select id="f-statut"><option value="">-- Sélectionner --</option><option>Stable</option><option>Sous traitement</option><option>Critique</option></select></div>
+        <div class="fgi"><label>Poids (kg)</label><input type="number" id="f-poids" min="1" max="300" placeholder="Ex : 68"></div>
+        <div class="fgi"><label>Tension (mmHg)</label><input type="text" id="f-tension" placeholder="Ex : 120/80"></div>
+        <div class="fgi"><label>Température (°C)</label><input type="number" id="f-temp" step="0.1" placeholder="Ex : 37.5"></div>
+        <div class="fgi"><label>Niveau d'instruction</label><select id="f-instruction"><option value="">-- Sélectionner --</option><option>Aucun</option><option>Primaire</option><option>Secondaire</option><option>Supérieur</option></select></div>
+        <div class="fgi full"><label>Observations / Notes</label><textarea id="f-notes" placeholder="Symptômes, traitements, antécédents..."></textarea></div>
+      </div>
+      <button class="sbtn" id="sbtn" onclick="submitForm()">✔ Enregistrer la fiche patient</button>
+      <div class="toast tok" id="tok"><span>✅</span> Fiche enregistrée avec succès !</div>
+      <div class="toast terr" id="terr"><span>❌</span> Erreur. Vérifiez votre connexion.</div>
+    </div>
+  </div>
+
+  <!-- ANALYSE -->
+  <div id="sec-analyse" class="sec">
+    <div class="mg">
+      <div class="mc"><div class="mi">👥</div><div class="ml">Patients enregistrés</div><div class="mv" id="st">–</div><div class="ms">total</div></div>
+      <div class="mc"><div class="mi">🎂</div><div class="ml">Âge moyen</div><div class="mv" id="sa">–</div><div class="ms">années</div></div>
+      <div class="mc"><div class="mi">🦠</div><div class="ml">Pathologie dominante</div><div class="mv" id="sp" style="font-size:15px;padding-top:5px">–</div><div class="ms" id="spn"></div></div>
+      <div class="mc"><div class="mi">🚨</div><div class="ml">Taux critique</div><div class="mv" id="sc">–</div><div class="ms">des patients</div></div>
+    </div>
+    <div id="ndm" class="es"><div class="ei">⏳</div><p>Chargement des données...</p></div>
+    <div id="charts" style="display:none">
+      <div class="cr">
+        <div class="cc"><h3>Répartition par pathologie</h3><div class="lr" id="lp"></div><div style="position:relative;height:220px"><canvas id="cp"></canvas></div></div>
+        <div class="cc"><h3>Répartition par sexe</h3><div class="lr" id="ls"></div><div style="position:relative;height:220px"><canvas id="cs"></canvas></div></div>
+      </div>
+      <div class="cr">
+        <div class="cc"><h3>Distribution par tranche d'âge</h3><div style="position:relative;height:210px"><canvas id="ca"></canvas></div></div>
+        <div class="cc"><h3>Cas par région</h3><div style="position:relative;height:210px"><canvas id="cr2"></canvas></div></div>
+      </div>
+      <div class="cr">
+        <div class="cc"><h3>Statuts de prise en charge</h3><div class="lr" id="lst"></div><div style="position:relative;height:200px"><canvas id="cst"></canvas></div></div>
+        <div class="cc"><h3>Évolution des enregistrements</h3><div style="position:relative;height:200px"><canvas id="ct"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLEAU -->
+  <div id="sec-tableau" class="sec">
+    <div class="ttb">
+      <span style="font-size:13px;color:var(--text2)" id="tcount">Chargement...</span>
+      <button class="ebtn" onclick="exportCSV()">⬇ Exporter CSV</button>
+    </div>
+    <div class="tcard"><div class="tw">
+      <table>
+        <thead><tr><th>#</th><th>Nom</th><th>Âge</th><th>Sexe</th><th>Région</th><th>Pathologie</th><th>Statut</th><th>Poids</th><th>Tension</th><th>Date</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="10" style="text-align:center;padding:20px;color:#888">⏳ Chargement...</td></tr></tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+
+<script>
+const CP=['#1D9E75','#378ADD','#D85A30','#BA7517','#A32D2D','#534AB7','#D4537E','#639922','#5F5E5A','#0F6E56'];
+const CS=['#378ADD','#D4537E'];
+const CA=['#9FE1CB','#5DCAA5','#1D9E75','#0F6E56','#085041'];
+const CR=['#AFA9EC','#7F77DD','#534AB7','#3C3489','#26215C','#B5D4F4','#85B7EB','#378ADD','#9FE1CB','#1D9E75'];
+const CST=['#1D9E75','#BA7517','#A32D2D'];
+let isAdmin=false,pendingTab=null,pendingBtn=null;
+let chP,chS,chA,chR,chSt,chT;
+
+// Vérifier auth au chargement
+fetch('/api/check-auth').then(r=>r.json()).then(d=>{
+  if(d.admin){isAdmin=true;updateUI();}
+});
+
+function updateUI(){
+  document.getElementById('lbtn').style.display=isAdmin?'inline':'none';
+  document.getElementById('ta').innerHTML='📊 Analyse <span style="font-size:11px">'+(isAdmin?'🔓':'🔒')+'</span>';
+  document.getElementById('tt').innerHTML='🗃️ Tableau <span style="font-size:11px">'+(isAdmin?'🔓':'🔒')+'</span>';
+}
+
+function goProtected(tab,btn){
+  if(isAdmin){switchTab(tab,btn);}
+  else{
+    pendingTab=tab;pendingBtn=btn;
+    document.getElementById('mpwd').value='';
+    document.getElementById('merr').classList.remove('show');
+    document.getElementById('modal').classList.add('show');
+    setTimeout(()=>document.getElementById('mpwd').focus(),100);
+  }
+}
+
+function checkPwd(){
+  const pwd=document.getElementById('mpwd').value;
+  fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pwd})})
+  .then(r=>r.json()).then(d=>{
+    if(d.success){
+      isAdmin=true;
+      document.getElementById('modal').classList.remove('show');
+      document.getElementById('merr').classList.remove('show');
+      updateUI();
+      if(pendingTab)switchTab(pendingTab,pendingBtn);
+    } else {
+      document.getElementById('merr').classList.add('show');
+      document.getElementById('mpwd').value='';
+      document.getElementById('mpwd').focus();
+    }
+  });
+}
+
+function cancelPwd(){
+  document.getElementById('modal').classList.remove('show');
+  pendingTab=null;pendingBtn=null;
+}
+
+function logoutAdmin(){
+  fetch('/api/logout',{method:'POST'}).then(()=>{
+    isAdmin=false;updateUI();
+    switchTab('collect',document.getElementById('tc'));
+  });
+}
+
+function switchTab(t,btn){
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sec-'+t).classList.add('active');
+  if(t==='analyse')loadAnalyse();
+  if(t==='tableau')loadTableau();
+}
+
+// ── SOUMETTRE FICHE ──
+async function submitForm(){
+  const g=id=>document.getElementById(id).value.trim();
+  const data={
+    nom:g('f-nom'),sexe:g('f-sexe'),age:g('f-age'),region:g('f-region'),
+    quartier:g('f-quartier'),structure:g('f-structure'),
+    pathologie:g('f-patho'),statut:g('f-statut'),
+    poids:g('f-poids'),tension:g('f-tension'),temperature:g('f-temp'),
+    instruction:g('f-instruction'),notes:g('f-notes'),date_visite:g('f-date')
+  };
+  if(!data.nom||!data.sexe||!data.age||!data.region||!data.pathologie||!data.statut){
+    alert('⚠️ Champs obligatoires manquants.');return;
+  }
+  const btn=document.getElementById('sbtn');
+  btn.disabled=true;btn.textContent='Enregistrement...';
+  try{
+    const r=await fetch('/api/patients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(r.ok){
+      ['f-nom','f-age','f-quartier','f-poids','f-tension','f-temp','f-notes'].forEach(id=>document.getElementById(id).value='');
+      ['f-sexe','f-region','f-structure','f-patho','f-statut','f-instruction'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+      showToast('tok');
+      document.getElementById('dot').classList.add('on');
+      document.getElementById('slbl').textContent='Enregistré ✓';
+      setTimeout(()=>document.getElementById('slbl').textContent='Prêt',2000);
+    } else {showToast('terr');}
+  }catch(e){showToast('terr');}
+  btn.disabled=false;btn.textContent='✔ Enregistrer la fiche patient';
+}
+
+function showToast(id){const t=document.getElementById(id);t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// ── ANALYSE ──
+async function loadAnalyse(){
+  const r=await fetch('/api/stats');
+  if(!r.ok){document.getElementById('ndm').querySelector('p').textContent='Accès refusé.';return;}
+  const d=await r.json();
+  if(!d.total){document.getElementById('ndm').style.display='block';document.getElementById('charts').style.display='none';document.getElementById('ndm').querySelector('p').textContent='Aucune donnée collectée.';return;}
+  document.getElementById('ndm').style.display='none';
+  document.getElementById('charts').style.display='block';
+  document.getElementById('st').textContent=d.total;
+  document.getElementById('sa').textContent=d.age_moyen;
+  document.getElementById('sp').textContent=d.top_patho;
+  document.getElementById('spn').textContent=d.top_patho_n+' cas';
+  document.getElementById('sc').textContent=d.taux_critique;
+
+  const pL=Object.keys(d.patho_count),pD=Object.values(d.patho_count);
+  makeLeg('lp',pL,CP,d.patho_count);
+  dc(chP);chP=new Chart(document.getElementById('cp'),{type:'doughnut',data:{labels:pL,datasets:[{data:pD,backgroundColor:CP,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+
+  const sL=Object.keys(d.sexe_count);
+  makeLeg('ls',sL,CS,d.sexe_count);
+  dc(chS);chS=new Chart(document.getElementById('cs'),{type:'pie',data:{labels:sL,datasets:[{data:sL.map(l=>d.sexe_count[l]),backgroundColor:CS,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+
+  const aL=Object.keys(d.tranches_age),aD=Object.values(d.tranches_age);
+  dc(chA);chA=new Chart(document.getElementById('ca'),{type:'bar',data:{labels:aL,datasets:[{data:aD,backgroundColor:CA,borderWidth:0,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:11}}},y:{beginAtZero:true,ticks:{font:{size:11},stepSize:1}}}}});
+
+  const rL=Object.keys(d.region_count).sort((a,b)=>d.region_count[b]-d.region_count[a]);
+  dc(chR);chR=new Chart(document.getElementById('cr2'),{type:'bar',data:{labels:rL,datasets:[{data:rL.map(l=>d.region_count[l]),backgroundColor:CR,borderWidth:0,borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{font:{size:11},stepSize:1}},y:{ticks:{font:{size:11}}}}}});
+
+  const stL=['Stable','Sous traitement','Critique'].filter(l=>d.statut_count[l]);
+  makeLeg('lst',stL,CST,d.statut_count);
+  dc(chSt);chSt=new Chart(document.getElementById('cst'),{type:'doughnut',data:{labels:stL,datasets:[{data:stL.map(l=>d.statut_count[l]||0),backgroundColor:CST,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+
+  const dL=Object.keys(d.date_count);
+  dc(chT);chT=new Chart(document.getElementById('ct'),{type:'line',data:{labels:dL,datasets:[{data:dL.map(k=>d.date_count[k]),borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,.10)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#1D9E75',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:11},stepSize:1}}}}});
+}
+
+// ── TABLEAU ──
+async function loadTableau(){
+  const r=await fetch('/api/patients');
+  if(!r.ok){document.getElementById('tcount').textContent='Accès refusé';return;}
+  const pts=await r.json();
+  document.getElementById('tcount').textContent=pts.length+' patient(s) enregistré(s)';
+  const tbody=document.getElementById('tbody');
+  if(!pts.length){tbody.innerHTML='<tr><td colspan="10"><div class="es"><div class="ei">🗂️</div><p>Aucune donnée.</p></div></td></tr>';return;}
+  tbody.innerHTML=pts.map((p,i)=>{
+    const pc=p.statut==='Stable'?'pg':p.statut==='Critique'?'pr':'pa';
+    return `<tr><td>${pts.length-i}</td><td>${p.nom}</td><td>${p.age}</td><td>${p.sexe}</td><td>${p.region}</td><td>${p.pathologie}</td><td><span class="pill ${pc}">${p.statut}</span></td><td>${p.poids}</td><td>${p.tension}</td><td>${p.date_visite}</td></tr>`;
+  }).join('');
+}
+
+function exportCSV(){window.location='/api/export-csv';}
+
+function makeLeg(id,labels,colors,counts){
+  document.getElementById(id).innerHTML=labels.map((l,i)=>`<span class="li"><span class="ld" style="background:${colors[i%colors.length]}"></span>${l}: ${counts[l]}</span>`).join('');
+}
+function dc(ref){if(ref){try{ref.destroy();}catch(e){}}}
+
+document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
